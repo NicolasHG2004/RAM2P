@@ -86,7 +86,7 @@ class CoreTB:
                 pass
         for i in range(32):
             try:
-                dut.registerFile[i].value = 0
+                dut.u_regfile.mem[i].value = 0
             except Exception:
                 break
         cocotb.start_soon(self._mem_model())
@@ -170,7 +170,7 @@ class CoreTB:
     def regs(self):
         out = []
         for i in range(32):
-            v = geti(self.dut.registerFile[i])
+            v = geti(self.dut.u_regfile.mem[i])
             out.append(v)
         return out
 
@@ -208,7 +208,7 @@ async def test_reset_and_first_fetch(dut):
     assert tb.fetch_trace[0] == 0, f"primer fetch en 0x{tb.fetch_trace[0]:x}"
     assert tb.fetch_trace[:3] == [0, 4, 4] or tb.fetch_trace[:2] == [0, 4], tb.fetch_trace[:4]
     assert geti(dut.mem_wmask) == 0
-    assert geti(dut.registerFile[1]) == 5
+    assert geti(dut.u_regfile.mem[1]) == 5
 
 
 @cocotb.test()
@@ -573,7 +573,7 @@ async def test_x0_hardwired_zero(dut):
     h = p.halt()
     await tb.run(p, h)
     check_results(tb, p, [0, u32(-RES_BASE)], "x0")
-    assert geti(dut.registerFile[0]) == 0
+    assert geti(dut.u_regfile.mem[0]) == 0
 
 
 @cocotb.test()

@@ -35,16 +35,14 @@ module FemtoRV32(
    input 	 clk,
 
    output reg [31:0] mem_addr,  // address bus
-   output [31:0] mem_wdata, // data to be written
+   output [31:0] mem_wdata,     // data to be written
    output reg [3:0]  mem_wmask, // write mask for the 4 bytes of each word
-   input  [31:0] mem_rdata, // input lines for both data and instr
-   output reg	 mem_rstrb, // active to initiate memory read (used by IO)
-   input 	 mem_rbusy, // asserted if memory is busy reading value
-   input 	 mem_wbusy, // asserted if memory is busy writing value
-
-   input         interrupt_request, // petición de interrupción (activa en alto)
-
-   input 	 reset      // set to 0 to reset the processor
+   input  [31:0] mem_rdata,     // input lines for both data and instr
+   output reg	 mem_rstrb,      // active to initiate memory read (used by IO)
+   input 	 mem_rbusy,         // asserted if memory is busy reading value
+   input 	 mem_wbusy,         // asserted if memory is busy writing value
+   input     interrupt_request, // petición de interrupción (activa en alto)
+   input 	 reset              // set to 0 to reset the processor
 );
 
    parameter RESET_ADDR       = 32'h00000000;
@@ -105,18 +103,29 @@ module FemtoRV32(
    /***************************************************************************/
 
 
-   reg [31:0] rs1;
-   reg [31:0] rs2;
-   
-   reg [31:0] registerFile [31:0];
+   wire [31:0] rs1_ram;
+   wire [31:0] rs2_ram;
+   reg rs1_zero;
+   reg rs2_zero;
+   wire [31:0] rs1 = rs1_zero ? 32'd0 : rs1_ram;
+   wire [31:0] rs2 = rs2_zero ? 32'd0 : rs2_ram;
 
-   // Escritura en posedge, al final del ciclo EXECUTE o WAIT_ALU_OR_MEM.
-   // x0 se mantiene en 0 escribiéndolo en cada ciclo.
-   always @(posedge clk) begin
-     registerFile[0] <= 32'b0;
-     if (writeBack && rdId != 0)
-       registerFile[rdId] <= writeBackData;
-   end
+   wire rf_read  = reset && (state == WAIT_INSTR) && !mem_rbusy;
+   wire rf_write = reset && writeBack && (rdId != 5'd0);
+
+   sky130_sram_1kbyte_1rw1r_32x256_8 u_regfile (
+      .clk0   (clk),
+      .csb0   (~(rf_read | rf_write)),
+      .web0   (~rf_write),
+      .wmask0 (4'b1111),
+      .addr0  (rf_write ? {3'b000, rdId} : {3'b000, mem_rdata[19:15]}),
+      .din0   (writeBackData),
+      .dout0  (rs1_ram),
+      .clk1   (clk),
+      .csb1   (~rf_read),
+      .addr1  ({3'b000, mem_rdata[24:20]}),
+      .dout1  (rs2_ram)
+   );
 
 
    /***************************************************************************/
@@ -385,8 +394,8 @@ module FemtoRV32(
          state     <= WAIT_ALU_OR_MEM;   // espera !mem_wbusy antes de arrancar
          PC        <= RESET_ADDR[ADDR_WIDTH-1:0];
          instr     <= NOP;
-         rs1       <= 32'b0;
-         rs2       <= 32'b0;
+         rs1_zero  <= 1'b1;
+         rs2_zero  <= 1'b1;
          mem_wmask <= 4'b0000;
          mstatus   <= 1'b0;              // interrupciones deshabilitadas
          mtvec     <= {ADDR_WIDTH{1'b0}};
@@ -403,8 +412,8 @@ module FemtoRV32(
 
             WAIT_INSTR: begin
                if (!mem_rbusy) begin     // puede tardar (flash SPI)
-                  rs1   <= registerFile[mem_rdata[19:15]];
-                  rs2   <= registerFile[mem_rdata[24:20]];
+                  rs1_zero <= (mem_rdata[19:15] == 5'd0);
+                  rs2_zero <= (mem_rdata[24:20] == 5'd0);
                   instr <= mem_rdata[31:2];
                   state <= EXECUTE;
                end

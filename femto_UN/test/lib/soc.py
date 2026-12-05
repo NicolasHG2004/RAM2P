@@ -115,7 +115,7 @@ class Soc:
         return geti(self.cpu.state)
 
     def reg(self, i):
-        return geti(self.cpu.registerFile[i])
+        return geti(self.cpu.u_regfile.mem[i])
 
 
 # --------------------------------------------------------------------------
