@@ -19,6 +19,7 @@ OBJS+= ../femto_UN/src/MappedSPIRAM.v
 //OBJS+= cores/spi_flash/MappedSPIFlash.v
 SIM_OBJS = cores/sim_spi_flash/spiflash.v
 SIM_OBJS+= cores/sim_spi_ram/spiram.v
+SIM_OBJS+= ../macros/sky130_sram_1kbyte_1rw1r_32x256_8.v
 SIM_OBJS_SKY = verilog_model/sky130_fd_sc_hd.v
 SIM_OBJS_SKY += verilog_model/primitives.v
 
@@ -38,7 +39,7 @@ sim:
 	gtkwave tt_um_femto_TB.vcd
 
 COCOTB_MAKEFILES := $(shell cocotb-config --makefiles)
-COCOTB_SOURCES := $(abspath tt_um_femto_cocotb.v $(OBJS))
+COCOTB_SOURCES := $(abspath tt_um_femto_cocotb.v $(OBJS) ../macros/sky130_sram_1kbyte_1rw1r_32x256_8.v)
 
 cocotb:
 	$(MAKE) -f $(COCOTB_MAKEFILES)/Makefile.sim \

@@ -62,7 +62,10 @@ async def execute_lui_from_cocotb_spi_flash(dut):
     dut.ram_miso.value = 0
     dut.flash_miso.value = 0
 
-    clock = Clock(dut.clk, 37038, unit="ps")
+    try:
+        clock = Clock(dut.clk, 37038, units="ps")
+    except TypeError:
+        clock = Clock(dut.clk, 37038, unit="ps")
     cocotb.start_soon(clock.start())
 
     flash = SpiFlash(dut, PROGRAM)
@@ -83,7 +86,7 @@ async def execute_lui_from_cocotb_spi_flash(dut):
         if sample != previous and len(history) < 20:
             history.append(sample)
             previous = sample
-        if int(dut.debug_x6.value) == 0x00400000:
+        if dut.debug_x6.value.is_resolvable and int(dut.debug_x6.value) == 0x00400000:
             break
     else:
         raise AssertionError(

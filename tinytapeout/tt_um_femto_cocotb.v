@@ -33,7 +33,7 @@ assign ram_cs_n = uo_out[3];
 assign ram_clk = uo_out[4];
 assign flash_clk = uo_out[5];
 assign uart_tx = uo_out[7];
-assign debug_x6 = dut.femto0.CPU.registerFile[6];
+assign debug_x6 = dut.femto0.CPU.u_regfile.mem[6];
 assign debug_pc = dut.femto0.CPU.PC;
 assign debug_flash_rdata = dut.femto0.RAM_rdata;
 assign debug_flash_raw = dut.femto0.mapped_spi_flash.rcv_data;
@@ -49,5 +49,10 @@ tt_um_femto dut (
     .clk(clk),
     .rst_n(rst_n)
 );
+
+initial begin
+    $dumpfile("tt_um_femto_cocotb.vcd");
+    $dumpvars(0, tt_um_femto_cocotb);
+end
 
 endmodule
